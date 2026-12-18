@@ -47,8 +47,11 @@ export async function adminOps(store,request){
    let imageUrl;
    try{
     const input=new URL(String(body.url||'').trim());
-    if(input.protocol!=='https:')throw Error('Use an HTTPS Pexels photo link.');
-    if(input.hostname==='www.pexels.com'||input.hostname==='pexels.com'){
+    if(input.protocol!=='https:'||input.username||input.password||input.href.length>2048||input.port)throw Error('Use a public HTTPS Pexels or direct GIF link.');
+    if(/\.gif$/i.test(input.pathname)){
+     if(!input.hostname.includes('.')||input.hostname.endsWith('.local')||/^[\d.]+$/.test(input.hostname))throw Error('Use a public GIF link.');
+     input.hash='';imageUrl=input.href;
+    }else if(input.hostname==='www.pexels.com'||input.hostname==='pexels.com'){
      const match=input.pathname.match(/^\/photo\/(?:[^/]*-)?(\d+)\/?$/);
      if(!match)throw Error('Paste a link to an individual Pexels photograph.');
      const id=match[1];
@@ -56,8 +59,8 @@ export async function adminOps(store,request){
     }else if(input.hostname==='images.pexels.com'){
      if(!/^\/photos\/\d+\/pexels-photo-\d+\.jpeg$/i.test(input.pathname))throw Error('Use a Pexels photograph URL.');
      imageUrl=input.origin+input.pathname+'?auto=compress&cs=tinysrgb&w=2200';
-    }else throw Error('Only Pexels photo links are supported.');
-   }catch(e){return error(e.message||'Invalid Pexels URL.')}
+    }else throw Error('Use a Pexels link or a direct HTTPS image URL ending in .gif.');
+   }catch(e){return error(e.message||'Invalid image URL.')}
    images[theme]={kind:'url',url:imageUrl,version:Date.now()};
    await store.ctx.storage.delete('welcome_theme_upload_'+theme);
   }else if(mode==='upload'){

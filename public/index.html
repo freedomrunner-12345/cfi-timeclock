@@ -545,7 +545,7 @@ async function refreshWelcomeTheme(touch){
   touch.style.removeProperty('background-image');
   if(data.image?.url){
    const url=String(data.image.url);
-   if(url.startsWith('https://images.pexels.com/photos/')||url.startsWith('/api/theme-image/')){
+   if(url.startsWith('https://images.pexels.com/photos/')||url.startsWith('/api/theme-image/')||(/^https:\/\//i.test(url)&&/\.gif$/i.test(new URL(url).pathname))){
     touch.style.setProperty('background-image','url("'+url.replace(/"/g,'%22')+'")','important');
    }
   }

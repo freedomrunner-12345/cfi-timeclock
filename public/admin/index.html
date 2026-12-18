@@ -344,7 +344,7 @@ function renderThemeSettings(c){
    +'<button type="button" class="btn '+(item.id===themeActive?'outline':'red')+'" data-theme-now="'+item.id+'">'+(item.id===themeActive?'Showing':'Show Now')+'</button></div>'
    +(item.id==='classic'?'':'<div class="theme-image-options" data-holiday-image="'+item.id+'">'
    +'<div class="theme-image-status">'+(themeImages[item.id]?'Custom image':'Default photo')+'</div>'
-   +'<label class="theme-image-label">Pexels photo URL</label><input class="theme-image-link input" type="url" placeholder="Paste a Pexels photo link" autocomplete="off" value="'+(themeImages[item.id]?.kind==='url'?safe(themeImages[item.id].url):'')+'">'
+   +'<label class="theme-image-label">Pexels photo or GIF URL</label><input class="theme-image-link input" type="url" placeholder="Paste a Pexels or direct .gif link" autocomplete="off" value="'+(themeImages[item.id]?.kind==='url'?safe(themeImages[item.id].url):'')+'">'
    +'<button type="button" class="btn outline theme-image-use" data-image-use="'+item.id+'">Use Link</button>'
    +'<div class="theme-image-secondary"><label class="btn outline theme-upload-label">Upload Image<input type="file" accept="image/png,image/jpeg,image/webp" data-image-upload="'+item.id+'" hidden></label>'
    +'<button type="button" class="btn outline" data-image-restore="'+item.id+'">Restore Default</button></div></div>')
@@ -359,7 +359,7 @@ function renderThemeSettings(c){
  applyThemeImagePreview(panel);
  panel.querySelectorAll('[data-image-use]').forEach(button=>button.onclick=async()=>{
   const theme=button.dataset.imageUse,field=panel.querySelector('[data-holiday-image="'+theme+'"] .theme-image-link');
-  if(!field.value.trim()){alertUser('Paste a Pexels photo URL.');return}
+  if(!field.value.trim()){alertUser('Paste a Pexels URL or a direct HTTPS link ending in .gif.');return}
   button.disabled=true;
   try{await saveHolidayImage(theme,'url',{url:field.value.trim()})}catch(e){alertUser(e.message);button.disabled=false}
  });
