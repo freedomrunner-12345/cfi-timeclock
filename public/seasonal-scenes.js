@@ -35,7 +35,7 @@
  :is(.theme-stage,.welcome-touch)[data-theme="christmas"] cfi-winter{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:#07182c}
  cfi-winter canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 50%}
  cfi-winter:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 40% 45% at 50% 48%,rgba(1,10,25,.56),transparent),linear-gradient(transparent 72%,#020e23b8)}
- :is(.theme-stage,.welcome-touch)[data-theme="christmas"][style*="background-image"] cfi-winter{display:none!important}
+ :is(.theme-stage,.welcome-touch)[data-theme="christmas"][style*="background-image"]:not([style*="images.pexels.com/photos/1684236/"]) cfi-winter{display:none!important}
  @media(orientation:portrait){
  .welcome-touch cfi-winter canvas{object-position:60% 50%}
  }
@@ -49,7 +49,7 @@
   c.width=1671;c.height=941;this.replaceChildren(c);
   let paint;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const resume=()=>{cancelAnimationFrame(node.raf);if(paint&&!document.hidden&&!reduced.matches&&node.isConnected&&!host.style.backgroundImage&&host.matches('.welcome-touch[data-theme="christmas"]'))node.raf=requestAnimationFrame(paint)};
+  const resume=()=>{cancelAnimationFrame(node.raf);if(paint&&!document.hidden&&!reduced.matches&&node.isConnected&&(!host.style.backgroundImage||host.style.backgroundImage.includes("images.pexels.com/photos/1684236/"))&&host.matches('.welcome-touch[data-theme="christmas"]'))node.raf=requestAnimationFrame(paint)};
   const watch=new MutationObserver(resume);watch.observe(host,{attributes:true,attributeFilter:['style','data-theme']});
   document.addEventListener('visibilitychange',resume);reduced.addEventListener('change',resume);
   this.stop=()=>{pic.onload=null;watch.disconnect();cancelAnimationFrame(node.raf);document.removeEventListener('visibilitychange',resume);reduced.removeEventListener('change',resume)};
