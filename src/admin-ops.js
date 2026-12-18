@@ -11,6 +11,27 @@ const validBirthDate=value=>{
  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value&&date.getTime()<=Date.now()&&Number(value.slice(0,4))>=1900;
 };
 const punchesFor=(store,emp,week)=>store.all('SELECT id,kind,at,corrected_at FROM punches WHERE user_id=? ORDER BY at',emp).filter(x=>store.week(store.date(x.at))===week);
+// Check the GIF container before storing the original animated bytes.
+function validThemeGif(a){
+ if(a.length<20||!['GIF87a','GIF89a'].includes(String.fromCharCode(...a.subarray(0,6))))return false;
+ const word=i=>a[i]|(a[i+1]<<8),w=word(6),h=word(8),table=f=>f&128?6<<(f&7):0;
+ if(!w||!h||w*h>4200000||w>4096||h>4096)return false;
+ let i=13+table(a[10]),frames=0;
+ while(i<a.length){
+  const tag=a[i++];
+  if(tag===59)return frames>0&&i===a.length;
+  if(tag===33)i++;
+  else if(tag===44){
+   if(i+9>=a.length||!word(i+4)||!word(i+6)||word(i)+word(i+4)>w||word(i+2)+word(i+6)>h||++frames>600)return false;
+   i+=9+table(a[i+8]);
+   if(a[i]<2||a[i]>8||!a[i+1])return false;
+   i++;
+  }else return false;
+  while(i<a.length&&a[i])i+=1+a[i];
+  i++;
+ }
+ return false;
+}
 export async function adminOps(store,request){
  const url=new URL(request.url),route=url.pathname,method=request.method;
 
@@ -35,11 +56,36 @@ export async function adminOps(store,request){
   }));
  };
  if(route==='/api/admin/theme-image' && method==='POST'){
-  const body=await request.json().catch(()=>null);
+  const gif=request.headers.get('Content-Type')==='image/gif';
+  const body=gif?{theme:url.searchParams.get('theme'),action:'gif'}:await request.json().catch(()=>null);
   const theme=body?.theme;
   if(!customThemes.includes(theme))return error('Select a holiday theme.');
   const mode=body?.action;
   const images=await store.ctx.storage.get('welcome_theme_images_v1')||{};
+  const oldParts=images[theme]?.gifParts||0;
+  const part=i=>'welcome_gif_'+theme+'_'+i;
+  if(mode==='gif'){
+   const limit=8*1024*1024;
+   if(!request.body||Number(request.headers.get('Content-Length'))>limit)return error('Choose a GIF up to 8 MB.');
+   const reader=request.body.getReader(),chunks=[];let size=0;
+   for(;;){
+    const {done,value}=await reader.read();if(done)break;
+    size+=value.byteLength;if(size>limit){await reader.cancel();return error('Choose a GIF up to 8 MB.')}
+    chunks.push(value);
+   }
+   const data=new Uint8Array(await new Blob(chunks).arrayBuffer());
+   if(!validThemeGif(data))return error('Choose a valid GIF up to 4.2 megapixels and 600 frames.');
+   const step=512*1024,parts=Math.ceil(size/step);
+   await store.ctx.storage.transaction(async tx=>{
+    const all=await tx.get('welcome_theme_images_v1')||{};
+    for(let i=0;i<parts;i++)await tx.put(part(i),data.slice(i*step,(i+1)*step));
+    for(let i=parts;i<(all[theme]?.gifParts||0);i++)await tx.delete(part(i));
+    await tx.delete('welcome_theme_upload_'+theme);
+    all[theme]={kind:'upload',gifParts:parts,version:Date.now()};
+    await tx.put('welcome_theme_images_v1',all);
+   });
+   return result({ok:true,images:await imageMetadata()});
+  }
   if(mode==='restore'){
    delete images[theme];
    await store.ctx.storage.delete('welcome_theme_upload_'+theme);
@@ -73,6 +119,7 @@ export async function adminOps(store,request){
    images[theme]={kind:'upload',version:Date.now()};
   }else return error('Choose a supported image action.');
   await store.ctx.storage.put('welcome_theme_images_v1',images);
+  for(let i=0;i<oldParts;i++)await store.ctx.storage.delete(part(i));
   return result({ok:true,images:await imageMetadata()});
  }
  if(route==='/api/admin/welcome-theme'){

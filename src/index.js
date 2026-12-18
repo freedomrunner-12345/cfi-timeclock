@@ -159,6 +159,12 @@ export class Timeclock {
         if (!['thanksgiving','christmas','newyear','fourth'].includes(theme))return fail('Not found',404);
         const images=await this.ctx.storage.get('welcome_theme_images_v1')||{};
         if(images[theme]?.kind!=='upload')return fail('Not found',404);
+        if(images[theme].gifParts){
+          const keys=Array.from({length:images[theme].gifParts},(_,i)=>'welcome_gif_'+theme+'_'+i);
+          const parts=await this.ctx.storage.get(keys);
+          if(parts.size!==keys.length)return fail('Not found',404);
+          return new Response(new Blob(keys.map(k=>parts.get(k))),{headers:{'Content-Type':'image/gif','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"}});
+        }
         const stored=await this.ctx.storage.get('welcome_theme_upload_'+theme);
         if(!stored?.base64 || stored.mime!=='image/webp')return fail('Not found',404);
         const bytes=Uint8Array.from(atob(stored.base64),c=>c.charCodeAt(0));

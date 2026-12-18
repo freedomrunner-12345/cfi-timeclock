@@ -346,7 +346,7 @@ function renderThemeSettings(c){
    +'<div class="theme-image-status">'+(themeImages[item.id]?'Custom image':'Default photo')+'</div>'
    +'<label class="theme-image-label">Pexels photo or GIF URL</label><input class="theme-image-link input" type="url" placeholder="Paste a Pexels or direct .gif link" autocomplete="off" value="'+(themeImages[item.id]?.kind==='url'?safe(themeImages[item.id].url):'')+'">'
    +'<button type="button" class="btn outline theme-image-use" data-image-use="'+item.id+'">Use Link</button>'
-   +'<div class="theme-image-secondary"><label class="btn outline theme-upload-label">Upload Image<input type="file" accept="image/png,image/jpeg,image/webp" data-image-upload="'+item.id+'" hidden></label>'
+   +'<div class="theme-image-secondary"><label class="btn outline theme-upload-label">Upload Image or GIF<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,.gif" data-image-upload="'+item.id+'" hidden></label>'
    +'<button type="button" class="btn outline" data-image-restore="'+item.id+'">Restore Default</button></div></div>')
    +'</div>').join('')+'</div>'
   +'<div class="card" style="margin:15px 0 0"><h2>Schedule Holiday Themes</h2>'
@@ -368,7 +368,17 @@ function renderThemeSettings(c){
   if(!input.files?.[0])return;
   input.disabled=true;
   try{
-   const base64=await encodeHolidayUpload(input.files[0]);
+   const file=input.files[0];
+   if(file.type==='image/gif'||/\.gif$/i.test(file.name)){
+    if(file.size>8*1024*1024)throw Error('Choose a GIF up to 8 MB.');
+    const res=await fetch('/api/admin/theme-image?theme='+encodeURIComponent(theme),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'image/gif'},body:file});
+    const data=await res.json();
+    if(!res.ok)throw Error(data.error||'GIF upload failed.');
+    themeImages=data.images||{};
+    if(tab==='themes'&&$('content'))renderThemeSettings($('content'));
+    alertUser(themeName(theme)+' GIF saved.');return;
+   }
+   const base64=await encodeHolidayUpload(file);
    await saveHolidayImage(theme,'upload',{base64});
   }catch(e){alertUser(e.message);input.disabled=false}
  });
